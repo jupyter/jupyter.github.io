@@ -72,6 +72,13 @@ front matter). The posts are read in the browser from
 <https://blog.jupyter.org/latest.json>, a short list of the newest posts
 that the blog writes each time it is deployed.
 
+## Security status
+
+<https://jupyter.org/security/status> (`security-status.html`) shows results of the
+[Jupyter Security Inventory](https://github.com/jupyter/security-inventory), read in the browser from the JSON it
+publishes each day. The labels are in the page. To add another of its
+topics, copy the `<section>` of an existing one and add a tab for it.
+
 ## Web analytics
 
 We are using [Plausible.io](https://plausible.io/) for web analytics. We are also experimenting with using the Scientific Python's hosted Plausible instance (see https://github.com/jupyter/jupyter.github.io/pull/902). Two different Plausible scripts cannot share a page, so only the plausible.io script is loaded and we send a copy of events to the Scientific Python instance. It seems that engagement events (scroll depth, time on page) are not copied to the Scientific Python tracker.

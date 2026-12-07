@@ -1,0 +1,200 @@
+@import "settings/colors";
+@import "settings/fonts";
+
+.security-page {
+  max-width: 1400px; // the tables need more room than text does
+  p { max-width: 930px; }
+  section { scroll-margin-top: 8em; } // a link to a tab leaves the tabs in view
+}
+
+.security-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2em;
+  margin-bottom: 2em;
+  border-bottom: 1px solid #e7e7e7;
+  font-family: $font-family-sans-serif;
+  font-size: 18px;
+  a {
+    margin-bottom: -1px;
+    padding: 0.5em 0;
+    border-bottom: 3px solid transparent;
+    color: $medium-dark-gray;
+    text-decoration: none;
+    &:hover { color: $black; }
+    &:focus:not(:focus-visible) { outline: none; } // after a click, it would hide the orange line
+    &[aria-current] {
+      border-color: $orange;
+      color: $black;
+    }
+  }
+}
+
+// The topics of /security/status, drawn by assets/js/security-status.js
+.security-topic {
+  font-family: $font-family-sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+
+  .security-done { background-color: $blue; }
+  .security-partial { background-color: $orange; }
+  .security-missing { background-color: #d5d5d5; }
+  // striped, so it doesn't look like something left to do
+  .security-not-applicable { background: repeating-linear-gradient(45deg, #ddd 0 2px, #f7f7f7 2px 5px); }
+
+  [data-tip] {
+    position: relative;
+    &:hover::after {
+      content: attr(data-tip);
+      position: absolute;
+      z-index: 1;
+      bottom: 100%;
+      left: 50%;
+      transform: translate(-50%, -4px);
+      padding: 2px 8px;
+      border-radius: 4px;
+      background-color: $dark-gray;
+      color: $white;
+      font-size: 14px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+  }
+  .security-ci-passes, .security-ci-fails {
+    margin-left: 0.5em;
+    font-weight: bold;
+  }
+  .security-ci-passes { color: #1a7f37; }
+  .security-ci-fails { color: #cf222e; }
+  .security-graph {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 8px;
+    margin-bottom: 1em;
+    color: $medium-dark-gray;
+    font-size: 14px;
+  }
+  .security-graph-counts {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-align: right;
+  }
+  .security-graph-plot {
+    display: flex;
+    gap: 2px;
+    height: 220px;
+    [data-tip] {
+      display: flex;
+      flex: 1;
+      flex-direction: column-reverse; // done at the bottom
+      min-width: 0;
+      &:hover { filter: brightness(0.9); }
+      &:hover::after {
+        top: 0;
+        bottom: auto;
+        transform: translate(-50%, 4px);
+      }
+      &:first-child:hover::after { left: 0; transform: translateY(4px); }
+      &:last-child:hover::after { right: 0; left: auto; transform: translateY(4px); }
+    }
+  }
+  .security-graph-dates {
+    grid-column: 2;
+    display: flex;
+    justify-content: space-between;
+  }
+  .security-bar {
+    display: flex;
+    gap: 2px;
+    height: 16px;
+    span {
+      min-width: 2px;
+      &:last-child { border-radius: 0 4px 4px 0; }
+      &:last-child:hover::after { // stays on the page
+        right: 0;
+        left: auto;
+        transform: translateY(-4px);
+      }
+    }
+  }
+  .security-key {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    border-radius: 2px;
+  }
+  .security-headline strong {
+    font-size: 48px;
+    line-height: 1.2;
+  }
+  .security-legend {
+    margin: 1em 0 2em 0;
+    padding: 0;
+    list-style: none;
+  }
+  .security-legend-short, .security-legend-short li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1em;
+  }
+  .security-legend-short { column-gap: 2.5em; }
+  h3:focus:not(:focus-visible) { outline: none; }
+  .security-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em 1.5em;
+    margin: 1em 0;
+  }
+  .security-note {
+    color: $medium-dark-gray;
+    font-size: 16px;
+  }
+  .security-table {
+    overflow-x: auto;
+    margin-bottom: 1.5em;
+  }
+  table { width: 100%; }
+  // the whole row, once archived both on PyPI (first column) and on GitHub (second)
+  tr:has(td:nth-child(1) .security-archived):has(td:nth-child(2) .security-archived) {
+    background-color: $light-gray;
+    &, a { color: $medium-gray; }
+  }
+  th, td {
+    padding: 6px 12px 6px 0;
+    border-bottom: 1px solid #e7e7e7;
+    text-align: left;
+    vertical-align: top;
+    font-variant-numeric: tabular-nums;
+  }
+  // the statuses and the counts
+  td:nth-child(2), td:nth-child(3):last-child { white-space: nowrap; }
+  time { white-space: nowrap; }
+  td:has(.security-bar) { width: 50%; }
+  td .security-bar {
+    min-width: 120px;
+    margin-top: 4px;
+  }
+  th button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    &:hover { text-decoration: underline; }
+  }
+  [aria-sort="ascending"] button::after { content: " \25B2"; }
+  [aria-sort="descending"] button::after { content: " \25BC"; }
+  td button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $dark-orange;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    &:hover { text-decoration: underline; }
+  }
+}

@@ -1,0 +1,51 @@
+---
+layout: default
+title: Security status
+tagline: How Project Jupyter's repositories are doing on security tasks.
+permalink: /security/status
+---
+
+{% include page-header.html title=page.title tagline=page.tagline %}
+
+<article>
+  <div class="section-white">
+    <div class="container content security-page">
+      <nav class="security-tabs" aria-label="Topics">
+        <a href="#zizmor">zizmor</a>
+        <a href="#supported-python">Python versions</a>
+      </nav>
+
+      <p>
+        These numbers come from the
+        <a href="https://security-inventory.readthedocs.io/en/latest/">Jupyter Security Inventory</a>,
+        which scans every public repository of the project's organizations each day.
+        To report a vulnerability, see <a href="/security">Security</a>.
+      </p>
+
+      <section id="zizmor">
+      <h2>GitHub workflows checked with zizmor</h2>
+      <p>
+        <a href="https://docs.zizmor.sh/">zizmor</a> finds security problems in GitHub Actions workflows.
+        We want every repository with workflows to run it in CI.
+        A repository is not applicable when it has nothing to check: no <code>.yml</code> or <code>.yaml</code>
+        file in <code>.github/workflows/</code>.
+      </p>
+      {% include security-topic.html id="zizmor"
+        done="Runs in CI"
+        partial="Set up, but not in CI"
+        missing="Not set up" %}
+      </section>
+
+      <section id="supported-python">
+      <h2>Oldest supported Python</h2>
+      <p>
+        The oldest Python version each of our PyPI packages supports, in its latest release
+        and in its repository, where the next release is prepared.
+      </p>
+      {% include security-topic.html id="supported-python" view="python" %}
+      </section>
+    </div>
+  </div>
+</article>
+
+<script src="/assets/js/security-status.js"></script>
