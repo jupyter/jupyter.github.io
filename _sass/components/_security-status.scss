@@ -141,6 +141,11 @@
   }
   .security-legend-short { column-gap: 2.5em; }
   h3:focus:not(:focus-visible) { outline: none; }
+  .security-stale {
+    padding: 8px 12px;
+    border-left: 4px solid $orange;
+    background-color: #fff3e8;
+  }
   .security-filters {
     display: flex;
     flex-wrap: wrap;

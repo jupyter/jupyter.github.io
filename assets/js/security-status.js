@@ -282,6 +282,16 @@
     }));
   }
 
+  // The inventory updates every day, so data over a week old means that something broke.
+  function updatedNote(date, how) {
+    var days = Math.floor((Date.now() - new Date(date)) / 864e5);
+    var stale = days > 7;
+    return el('p', { className: stale ? 'security-stale' : 'security-note' }, [
+      'Last updated on ' + date + (stale ? ', ' + days + ' days ago. These numbers may be out of date. ' : '. '),
+      el('a', { href: how, textContent: 'How we check' })
+    ]);
+  }
+
   function draw(root, data) {
     var byStatus = root.dataset.view !== 'python';
     var view = byStatus ? statusView(data, root.dataset) : pythonView(data);
@@ -379,6 +389,7 @@
     drawRepos();
 
     root.replaceChildren(
+      updatedNote(data.updated, root.dataset.source.replace(/json$/, 'html')),
       el('p', { className: 'security-headline' }, [
         el('strong', { textContent: byStatus ? percent + '%' : live(items).length }),
         byStatus ? ' done: ' + all.done + ' of ' + applicable + ' repositories it applies to'
@@ -403,10 +414,6 @@
           }))
         ])
       ]) : '',
-      el('p', { className: 'security-note' }, [
-        'Last updated on ' + data.updated + '. ',
-        el('a', { href: root.dataset.source.replace(/json$/, 'html'), textContent: 'How we check' })
-      ]),
       full
     );
   }
