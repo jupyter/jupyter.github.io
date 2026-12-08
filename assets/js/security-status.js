@@ -292,39 +292,55 @@
     ]);
   }
 
-  // SECURITY.md: an organization's covers all its repositories, so there is one row per organization.
+  // SECURITY.md as a tree. Under an organization without one are all its repositories, with or without their own;
+  // under an organization with one, only those whose own file replaces it.
   function drawPolicies(root, data) {
     function link(repo, path, text) {
       return el('a', { href: 'https://github.com/' + repo + '/blob/HEAD/' + path, textContent: text });
     }
+    function mark(has) {
+      return el('span', { className: has ? 'security-yes' : 'security-no', textContent: has ? '\u2713 ' : '\u2717 ' });
+    }
+    var names = data.repos.concat(data.not_applicable).map(function (repo) { return repo.repo; });
     var orgs = data.organizations.map(function (org) {
+      var paths = {};
+      org.own.forEach(function (found) { paths[found.repo] = found.path; });
+      var shown = org.security_policy ? Object.keys(paths) : names.filter(function (name) {
+        return name.split('/')[0] === org.name;
+      });
+      shown.sort(function (a, b) { return !paths[a] - !paths[b] || a.localeCompare(b); });
       var uncovered = org.security_policy ? 0 : org.repos - org.own.length;
-      return Object.assign({ uncovered: uncovered }, org);
-    }).sort(function (a, b) { return b.uncovered - a.uncovered || a.name.localeCompare(b.name); });
-    function sum(key) { return orgs.reduce(function (total, org) { return total + org[key]; }, 0); }
-    var own = [].concat.apply([], orgs.map(function (org) { return org.own; }));
-    var withPolicy = orgs.filter(function (org) { return org.security_policy; }).length;
+      return Object.assign({ paths: paths, shown: shown, uncovered: uncovered }, org);
+    }).sort(function (a, b) {
+      return !!a.security_policy - !!b.security_policy || b.uncovered - a.uncovered || a.name.localeCompare(b.name);
+    });
+    var covered = orgs.reduce(function (total, org) { return total + org.repos - org.uncovered; }, 0);
+    var total = orgs.reduce(function (sum, org) { return sum + org.repos; }, 0);
+
+    function node(org) {
+      var github = org.name + '/.github';
+      var note = org.security_policy
+        ? [link(github, org.security_policy, 'organization SECURITY.md'), org.shown.length ? ', replaced in:' : '']
+        : ['no organization SECURITY.md: ' + (org.dot_github ? 'add one to ' : 'create ') + github];
+      return el('li', {}, [
+        mark(org.security_policy), el('strong', { textContent: org.name }), ' \u2014 '
+      ].concat(note, [
+        el('ul', {}, org.shown.map(function (repo) {
+          var name = repo.split('/')[1];
+          return el('li', {}, [mark(org.paths[repo]), org.paths[repo] ? link(repo, org.paths[repo], name)
+            : el('a', { href: 'https://github.com/' + repo, textContent: name })]);
+        }))
+      ]));
+    }
 
     root.replaceChildren(
       updatedNote(data.updated, root.dataset.source.replace(/json$/, 'html')),
       el('p', { className: 'security-headline' }, [
-        el('strong', { textContent: withPolicy }),
+        el('strong', { textContent: orgs.filter(function (org) { return org.security_policy; }).length }),
         ' of ' + orgs.length + ' organizations have a SECURITY.md in their .github repository. ' +
-          (sum('repos') - sum('uncovered')) + ' of ' + sum('repos') + ' repositories are covered.'
+          covered + ' of ' + total + ' repositories are covered.'
       ]),
-      table(['organization', 'organization SECURITY.md', 'repositories not covered'], orgs.map(function (org) {
-        var github = org.name + '/.github';
-        return row([
-          el('a', { href: 'https://github.com/' + org.name, textContent: org.name }),
-          org.security_policy ? link(github, org.security_policy, '\u2713 yes')
-            : '\u2717 no: ' + (org.dot_github ? 'add one to ' : 'create ') + github,
-          org.uncovered ? org.uncovered + ' of ' + org.repos : ''
-        ]);
-      })),
-      el('h3', { textContent: 'Repositories with their own SECURITY.md' }),
-      el('ul', {}, own.map(function (found) {
-        return el('li', {}, [link(found.repo, found.path, found.repo)]);
-      }))
+      el('ul', { className: 'security-tree' }, orgs.map(node))
     );
   }
 

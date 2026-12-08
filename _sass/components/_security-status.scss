@@ -141,6 +141,22 @@
   }
   .security-legend-short { column-gap: 2.5em; }
   h3:focus:not(:focus-visible) { outline: none; }
+  .security-yes, .security-no { font-weight: bold; }
+  .security-yes { color: #1a7f37; }
+  .security-no { color: #cf222e; }
+  .security-tree {
+    padding: 0;
+    list-style: none;
+    > li { margin-bottom: 1.5em; }
+    ul {
+      columns: 18em; // some organizations have dozens of repositories
+      margin: 4px 0 0 4px;
+      padding-left: 1.5em;
+      border-left: 2px solid #e7e7e7;
+      list-style: none;
+    }
+    ul li { break-inside: avoid; }
+  }
   .security-stale {
     padding: 8px 12px;
     border-left: 4px solid $orange;
