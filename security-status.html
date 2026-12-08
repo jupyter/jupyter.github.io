@@ -41,15 +41,10 @@ permalink: /security/status
       <h2>How to report a vulnerability</h2>
       <p>
         A <code>SECURITY.md</code> file tells people where to report a vulnerability. GitHub uses the repository's
-        own, or else the one in its organization's <code>.github</code> repository.
-        We want one for every repository that ships a package or a container image.
-        The others are not applicable.
+        own, or else the one in its organization's <code>.github</code> repository, so that one file covers
+        every repository of the organization.
       </p>
-      {% include security-topic.html id="security-policy"
-        done="Has a SECURITY.md"
-        partial="Reports may go elsewhere"
-        missing="No SECURITY.md"
-        reasons=true %}
+      {% include security-topic.html id="security-policy" view="organizations" %}
       </section>
 
       <section id="supported-python">

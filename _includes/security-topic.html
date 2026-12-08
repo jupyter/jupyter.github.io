@@ -4,13 +4,12 @@
   the inventory, with no rebuild of this site. The data only says whether a
   repository is done or partial: `done`, `partial` and `missing` are the words
   for it here. With `view="python"`, it shows PyPI packages by the oldest Python
-  they support instead, and needs no such words. `reasons` adds a column that
-  says why each repository has its status.
+  they support instead, and with `view="organizations"` which have a
+  SECURITY.md. Neither needs such words.
 {% endcomment %}
 {%- assign inventory = site.security_inventory | append: "/topics/" | append: include.id -%}
 <div class="security-topic" data-source="{{ inventory }}.json" data-view="{{ include.view }}"
-     data-done="{{ include.done }}" data-partial="{{ include.partial }}" data-missing="{{ include.missing }}"
-     {%- if include.reasons %} data-reasons{% endif %}>
+     data-done="{{ include.done }}" data-partial="{{ include.partial }}" data-missing="{{ include.missing }}">
   <p class="security-topic-message" role="status">
     See <a href="{{ inventory }}.html">the results in the Security Inventory</a>.
   </p>

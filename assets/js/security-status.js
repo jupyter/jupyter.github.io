@@ -26,7 +26,6 @@
 
   // What a topic draws: `items`, and the `keys` that color them.
   function statusView(data, labels) {
-    var why = 'reasons' in labels; // the data's explanation of each status
     var skipped = data.not_applicable || [];
     function keyOf(repo) { return skipped.indexOf(repo) >= 0 ? NA : statusOf(repo); }
     function label(status) { return status === NA ? 'Not applicable' : labels[status]; }
@@ -40,10 +39,10 @@
       mark: function (status, className) {
         return el('span', { className: className + ' security-' + status.replace(' ', '-') });
       },
-      header: ['repository', 'status'].concat(why ? ['why'] : [], ['files', 'downloads/month']),
+      header: ['repository', 'status', 'files', 'downloads/month'],
       cells: function (repo) {
-        return [repoLink(repo), [view.mark(keyOf(repo), 'security-key'), label(keyOf(repo))]]
-          .concat(why ? [repo.reason] : [], [fileLinks(repo), number(repo.downloads)]);
+        return [repoLink(repo), [view.mark(keyOf(repo), 'security-key'), label(keyOf(repo))],
+          fileLinks(repo), number(repo.downloads)];
       }
     };
     return view;
@@ -293,7 +292,44 @@
     ]);
   }
 
+  // SECURITY.md: an organization's covers all its repositories, so there is one row per organization.
+  function drawPolicies(root, data) {
+    function link(repo, path, text) {
+      return el('a', { href: 'https://github.com/' + repo + '/blob/HEAD/' + path, textContent: text });
+    }
+    var orgs = data.organizations.map(function (org) {
+      var uncovered = org.security_policy ? 0 : org.repos - org.own.length;
+      return Object.assign({ uncovered: uncovered }, org);
+    }).sort(function (a, b) { return b.uncovered - a.uncovered || a.name.localeCompare(b.name); });
+    function sum(key) { return orgs.reduce(function (total, org) { return total + org[key]; }, 0); }
+    var own = [].concat.apply([], orgs.map(function (org) { return org.own; }));
+    var withPolicy = orgs.filter(function (org) { return org.security_policy; }).length;
+
+    root.replaceChildren(
+      updatedNote(data.updated, root.dataset.source.replace(/json$/, 'html')),
+      el('p', { className: 'security-headline' }, [
+        el('strong', { textContent: withPolicy }),
+        ' of ' + orgs.length + ' organizations have a SECURITY.md in their .github repository. ' +
+          (sum('repos') - sum('uncovered')) + ' of ' + sum('repos') + ' repositories are covered.'
+      ]),
+      table(['organization', 'organization SECURITY.md', 'repositories not covered'], orgs.map(function (org) {
+        var github = org.name + '/.github';
+        return row([
+          el('a', { href: 'https://github.com/' + org.name, textContent: org.name }),
+          org.security_policy ? link(github, org.security_policy, '\u2713 yes')
+            : '\u2717 no: ' + (org.dot_github ? 'add one to ' : 'create ') + github,
+          org.uncovered ? org.uncovered + ' of ' + org.repos : ''
+        ]);
+      })),
+      el('h3', { textContent: 'Repositories with their own SECURITY.md' }),
+      el('ul', {}, own.map(function (found) {
+        return el('li', {}, [link(found.repo, found.path, found.repo)]);
+      }))
+    );
+  }
+
   function draw(root, data) {
+    if (root.dataset.view === 'organizations') return drawPolicies(root, data);
     var byStatus = root.dataset.view !== 'python';
     var view = byStatus ? statusView(data, root.dataset) : pythonView(data);
     var items = view.items;
