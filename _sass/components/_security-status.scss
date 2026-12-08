@@ -144,20 +144,6 @@
   .security-yes, .security-no { font-weight: bold; }
   .security-yes { color: #1a7f37; }
   .security-no { color: #cf222e; }
-  .security-owners {
-    button { padding: 0; border: 0; background: none; text-align: left; font-weight: bold; }
-    button::before { content: "\25B8  "; }
-    button[aria-expanded="true"]::before { content: "\25BE  "; }
-    .security-owned td:first-child { padding-left: 2em; }
-  }
-  .security-score {
-    display: inline-block;
-    width: 80px;
-    height: 10px;
-    margin-right: 8px;
-    background: #d5d5d5;
-    span { display: block; height: 100%; background: $blue; }
-  }
   .security-tree {
     padding: 0;
     list-style: none;
@@ -169,6 +155,7 @@
       border-left: 2px solid #e7e7e7;
       list-style: none;
     }
+    ul:empty { display: none; }
     ul li { break-inside: avoid; }
   }
   .security-stale {

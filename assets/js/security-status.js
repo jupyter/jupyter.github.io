@@ -406,92 +406,45 @@
     );
   }
 
-  // Owners as a scorecard: how each one's repositories do on the other tabs. A row opens to show its repositories.
-  function drawOwners(root, data, others) {
-    var zizmor = {};
-    others.zizmor.repos.forEach(function (repo) { zizmor[repo.repo] = statusOf(repo) === 'done'; });
-    var covered = {};
-    others['security-policy'].organizations.forEach(function (org) {
-      if (org.security_policy) covered[org.name] = true;
-      org.own.forEach(function (found) { covered[found.repo] = true; });
-    });
-
-    // for each column, how many of a repository's things are done, and out of how many
-    var columns = [
-      ['zizmor', function (repo) { return repo.repo in zizmor ? [+zizmor[repo.repo], 1] : [0, 0]; }],
-      ['SECURITY.md', function (repo) {
-        return [+!!(covered[repo.repo] || covered[repo.repo.split('/')[0]]), 1];
-      }],
-      ['PyPI attestations', function (repo) {
-        var packages = repo.packages.filter(function (p) { return !p.archived; });
-        return [packages.filter(function (p) { return p.attested; }).length, packages.length];
-      }]
-    ];
-
-    function score(done, total) {
-      if (!total) return '\u2013';
-      var fill = el('span');
-      fill.style.width = done * 100 / total + '%';
-      return [el('span', { className: 'security-score', ariaHidden: 'true' }, [fill]), done + ' of ' + total];
-    }
-    function mark(done, total) {
-      if (!total) return '\u2013';
-      if (total > 1) return done + ' of ' + total;
-      return el('span', {
-        className: done ? 'security-yes' : 'security-no', textContent: done ? '\u2713' : '\u2717',
-        title: done ? 'done' : 'missing', role: 'img', ariaLabel: done ? 'done' : 'missing'
-      });
-    }
-
-    var owners = {};
+  // Owners as a tree like SECURITY.md's: under each organization, the repositories that don't have one set
+  function drawOwners(root, data) {
+    var orgs = {};
     data.repos.forEach(function (repo) {
-      var name = repo.owner && repo.owner !== 'None' ? repo.owner : '';
-      (owners[name] = owners[name] || []).push(repo);
+      var name = repo.repo.split('/')[0];
+      var org = orgs[name] = orgs[name] || { name: name, total: 0, unset: [] };
+      org.total += 1;
+      if (!repo.done) org.unset.push(repo.repo);
     });
-    // those without an owner first, then the biggest
-    var names = Object.keys(owners).sort(function (a, b) {
-      return !!a - !!b || owners[b].length - owners[a].length || a.localeCompare(b);
+    var sorted = Object.keys(orgs).map(function (name) { return orgs[name]; }).sort(function (a, b) {
+      return b.unset.length - a.unset.length || a.name.localeCompare(b.name);
     });
-    var rows = [].concat.apply([], names.map(function (name) {
-      var repos = owners[name].slice().sort(function (a, b) {
-        return b.downloads - a.downloads || a.repo.localeCompare(b.repo);
-      });
-      var inside = repos.map(function (repo) {
-        var line = row([repoLink(repo), ''].concat(columns.map(function (column) {
-          return mark.apply(null, column[1](repo));
-        })));
-        line.className = 'security-owned';
-        line.hidden = true;
-        return line;
-      });
-      var button = el('button', { type: 'button', textContent: name || 'No owner', ariaExpanded: 'false' });
-      button.addEventListener('click', function () {
-        var open = button.ariaExpanded !== 'true';
-        button.ariaExpanded = String(open);
-        inside.forEach(function (line) { line.hidden = !open; });
-      });
-      if (!name) button.click(); // the ones to fix are listed without a click
-      return [row([button, repos.length].concat(columns.map(function (column) {
-        var sums = repos.map(column[1]).reduce(function (a, b) { return [a[0] + b[0], a[1] + b[1]]; });
-        return score(sums[0], sums[1]);
-      })))].concat(inside);
-    }));
+    var unset = sorted.reduce(function (sum, org) { return sum + org.unset.length; }, 0);
 
-    var unowned = (owners[''] || []).length;
+    function mark(set) {
+      return el('span', { className: set ? 'security-yes' : 'security-no', textContent: set ? '\u2713 ' : '\u2717 ' });
+    }
     root.replaceChildren(
       updatedNote(data.updated, root.dataset.source.replace(/json$/, 'html')),
       el('p', { className: 'security-headline' }, [
-        el('strong', { textContent: data.repos.length - unowned }),
+        el('strong', { textContent: data.repos.length - unset }),
         ' of ' + data.repos.length + ' repositories have an owner'
       ]),
-      el('div', { className: 'security-owners' }, [
-        table(['owner', 'repositories'].concat(columns.map(function (column) { return column[0]; })), rows)
-      ])
+      el('ul', { className: 'security-tree' }, sorted.map(function (org) {
+        return el('li', {}, [
+          mark(!org.unset.length), el('strong', { textContent: org.name }),
+          ' \u2014 ' + (org.unset.length ? org.unset.length + ' of ' + org.total + ' not set:' : 'set on all ' + org.total),
+          el('ul', {}, org.unset.sort().map(function (repo) {
+            return el('li', {}, [
+              mark(false), el('a', { href: 'https://github.com/' + repo, textContent: repo.split('/')[1] })
+            ]);
+          }))
+        ]);
+      }))
     );
   }
 
-  function draw(root, data, others) {
-    if (root.dataset.view === 'owners') return drawOwners(root, data, others);
+  function draw(root, data) {
+    if (root.dataset.view === 'owners') return drawOwners(root, data);
     if (root.dataset.view === 'organizations') return drawPolicies(root, data);
     var kind = root.dataset.view;
     var byStatus = !kind; // repositories by their status; the other kinds show packages
@@ -647,22 +600,12 @@
 
   document.querySelectorAll('.security-topic').forEach(function (root) {
     // until the data arrives, or if it never does, the link to the inventory stays
-    function load(url) {
-      return fetch(url).then(function (response) {
+    fetch(root.dataset.source)
+      .then(function (response) {
         if (!response.ok) throw new Error(response.status);
         return response.json();
-      });
-    }
-    // the owners' scorecard also needs the data of these topics, next to its own
-    var ids = root.dataset.view === 'owners' ? ['zizmor', 'security-policy'] : [];
-    Promise.all([load(root.dataset.source)].concat(ids.map(function (id) {
-      return load(root.dataset.source.replace(/[^/]*$/, id + '.json'));
-    })))
-      .then(function (loaded) {
-        var others = {};
-        ids.forEach(function (id, i) { others[id] = loaded[i + 1]; });
-        draw(root, loaded[0], others);
       })
+      .then(function (data) { draw(root, data); })
       .catch(function (error) {
         console.error(error);
         root.querySelector('.security-topic-message').prepend('The results could not be loaded here. ');
