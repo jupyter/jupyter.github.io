@@ -13,6 +13,7 @@ permalink: /security/status
       <nav class="security-tabs" aria-label="Topics">
         <a href="#zizmor">zizmor</a>
         <a href="#security-policy">SECURITY.md</a>
+        <a href="#pypi-attestations">PyPI attestations</a>
         <a href="#supported-python">Python versions</a>
       </nav>
 
@@ -45,6 +46,17 @@ permalink: /security/status
         every repository of the organization.
       </p>
       {% include security-topic.html id="security-policy" view="organizations" %}
+      </section>
+
+      <section id="pypi-attestations">
+      <h2>PyPI releases with attestations</h2>
+      <p>
+        An <a href="https://docs.pypi.org/attestations/">attestation</a> says which repository and workflow published
+        a file, so users can check where it came from. To get them, publish from a GitHub workflow with
+        <a href="https://docs.pypi.org/trusted-publishers/">trusted publishing</a> instead of a token.
+        They appear from the next release on.
+      </p>
+      {% include security-topic.html id="pypi-attestations" view="attestations" %}
       </section>
 
       <section id="supported-python">

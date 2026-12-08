@@ -58,18 +58,53 @@
     return compareVersions(version, OLDEST_PYTHON_WITH_BUG_FIXES) < 0 ? 'security fixes only' : 'supported';
   }
 
-  // One item per PyPI package, colored by the oldest Python its latest release supports.
-  function pythonView(data) {
+  // One item per PyPI package, most downloaded first, with what is known of its repository
+  function packagesOf(data) {
     var items = [];
     var archived = data.archived_repos || [];
     data.repos.concat(archived).forEach(function (repo) {
       repo.packages.forEach(function (p) {
         items.push(Object.assign({}, p, {
-          repo: repo.repo, repoArchived: archived.indexOf(repo) >= 0, owner: repo.owner, tested: repo.tested_python, committed: repo.last_commit, ci: repo.ci
+          repo: repo.repo, repoArchived: archived.indexOf(repo) >= 0, owner: repo.owner, tested: repo.tested_python,
+          committed: repo.last_commit, ci: repo.ci, publishing: repo.pypi_publishing
         }));
       });
     });
-    items.sort(function (a, b) { return b.downloads - a.downloads; });
+    return items.sort(function (a, b) { return b.downloads - a.downloads; });
+  }
+
+  function packageLink(p) {
+    return [el('a', { href: 'https://pypi.org/project/' + p.name + '/', textContent: p.name }), archivedNote(p.archived)];
+  }
+
+  var PUBLISHING = { token: 'a workflow with a token', workflow: 'a workflow', releaser: 'Jupyter Releaser' };
+
+  // One item per PyPI package: whether every file of its latest release has an attestation
+  function attestationView(data) {
+    function keyOf(p) { return p.attested ? 'done' : 'missing'; }
+    function label(key) { return key === 'done' ? 'Attested' : 'Not attested'; }
+    function mark(key, className) { return el('span', { className: className + ' security-' + key }); }
+    var view = {
+      noun: 'packages',
+      keyName: 'Status',
+      items: packagesOf(data),
+      keys: ['done', 'missing'],
+      keyOf: keyOf,
+      label: label,
+      mark: mark,
+      headline: ' packages have attestations on their latest release',
+      header: ['package', 'repository', 'attestations', 'latest release', 'publishes from', 'downloads/month'],
+      cells: function (p) {
+        return [packageLink(p), [repoLink(p), archivedNote(p.repoArchived)], [mark(keyOf(p), 'security-key'), label(keyOf(p))],
+          p.published ? timeAgo(p.published) : '', PUBLISHING[p.publishing] || '', number(p.downloads)];
+      }
+    };
+    return view;
+  }
+
+  // One item per PyPI package, colored by the oldest Python its latest release supports.
+  function pythonView(data) {
+    var items = packagesOf(data);
     function keyOf(p) { return p.oldest_python || 'any'; }
     var versions = Array.from(new Set(items.map(keyOf))).filter(function (key) { return key !== 'any'; });
     versions.sort(compareVersions);
@@ -106,8 +141,7 @@
       header: ['package', 'repository', 'latest release', 'oldest Python, released',
         'oldest Python, on GitHub', 'newest Python, tested', 'last commit', 'downloads/month'],
       cells: function (p) {
-        return [[el('a', { href: 'https://pypi.org/project/' + p.name + '/', textContent: p.name }),
-          archivedNote(p.archived)], [repoLink(p), archivedNote(p.repoArchived)],
+        return [packageLink(p), [repoLink(p), archivedNote(p.repoArchived)],
           p.published ? timeAgo(p.published) : '', shifted(keyOf(p)), onGitHub(p),
           p.tested || '', p.committed ? [timeAgo(p.committed), ciMark(p.ci)] : '',
           number(p.downloads)];
@@ -363,8 +397,11 @@
 
   function draw(root, data) {
     if (root.dataset.view === 'organizations') return drawPolicies(root, data);
-    var byStatus = root.dataset.view !== 'python';
-    var view = byStatus ? statusView(data, root.dataset) : pythonView(data);
+    var kind = root.dataset.view;
+    var byStatus = !kind; // repositories by their status; the other kinds show packages
+    var hasDone = kind !== 'python';
+    var view = byStatus ? statusView(data, root.dataset)
+      : kind === 'attestations' ? attestationView(data) : pythonView(data);
     var items = view.items;
     var all = count(items, view);
     var applicable = live(items).length - (all[NA] || 0);
@@ -420,7 +457,7 @@
         return left(b) - left(a) || a.name.localeCompare(b.name);
       });
       var most = Math.max.apply(null, rows.map(function (r) { return r.total; }));
-      groups.replaceChildren(table([group.input.value, view.noun, byStatus ? 'done' : 'total'], rows.map(function (r) {
+      groups.replaceChildren(table([group.input.value, view.noun, hasDone ? 'done' : 'total'], rows.map(function (r) {
         var button = el('button', {
           type: 'button',
           textContent: r.name,
@@ -434,7 +471,7 @@
             heading.scrollIntoView();
           }
         });
-        return row([button, bar(r.counts, most, view), byStatus ? r.counts.done + ' of ' + (r.total - r.counts[NA]) : r.total]);
+        return row([button, bar(r.counts, most, view), hasDone ? r.counts.done + ' of ' + (r.total - (r.counts[NA] || 0)) : r.total]);
       })));
     }
 
@@ -461,12 +498,13 @@
     root.replaceChildren(
       updatedNote(data.updated, root.dataset.source.replace(/json$/, 'html')),
       el('p', { className: 'security-headline' }, [
-        el('strong', { textContent: byStatus ? percent + '%' : live(items).length }),
+        el('strong', { textContent: byStatus ? percent + '%' : hasDone ? all.done : live(items).length }),
         byStatus ? ' done: ' + all.done + ' of ' + applicable + ' repositories it applies to'
+          : hasDone ? ' of ' + live(items).length + view.headline
           : ' packages, by the oldest Python their latest release supports'
       ]),
       bar(all, live(items).length, view),
-      byStatus ? el('ul', { className: 'security-legend' }, view.keys.map(function (key) {
+      hasDone ? el('ul', { className: 'security-legend' }, view.keys.map(function (key) {
         return el('li', {}, [
           view.mark(key, 'security-key'), view.label(key) + ': ', el('strong', { textContent: all[key] })
         ]);
