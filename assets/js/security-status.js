@@ -326,18 +326,18 @@
     ]);
   }
 
-  // How many repositories were covered, week by week
-  function coverageGraph(coverage) {
-    if (!coverage.length) return '';
+  // A weekly graph of how many of a total are done. `days` have a date, the count `done` and the `total`.
+  function progressGraph(title, days, done, rest) {
+    if (!days.length) return '';
     var view = {
-      keys: ['covered', 'uncovered'],
-      label: function (key) { return key === 'covered' ? 'Covered' : 'Not covered'; },
-      mark: function (key) { return el('span', { className: key === 'covered' ? 'security-done' : 'security-missing' }); }
+      keys: ['done', 'missing'],
+      label: function (key) { return key === 'done' ? done : rest; },
+      mark: function (key) { return el('span', { className: 'security-' + key }); }
     };
     return el('div', {}, [
-      el('h3', { textContent: 'Repositories covered over time' }),
-      timeGraph(coverage.map(function (day) {
-        return { date: day.date, covered: day.covered, uncovered: day.repos - day.covered };
+      el('h3', { textContent: title }),
+      timeGraph(days.map(function (day) {
+        return { date: day.date, done: day.done, missing: day.total - day.done };
       }), view)
     ]);
   }
@@ -390,7 +390,9 @@
         ' of ' + orgs.length + ' organizations have a SECURITY.md in their .github repository. ' +
           covered + ' of ' + total + ' repositories are covered.'
       ]),
-      coverageGraph(data.coverage || []),
+      progressGraph('Repositories covered over time', (data.coverage || []).map(function (day) {
+        return { date: day.date, done: day.covered, total: day.repos };
+      }), 'Covered', 'Not covered'),
       el('ul', { className: 'security-tree' }, orgs.map(node))
     );
   }
@@ -522,6 +524,9 @@
           }))
         ])
       ]) : '',
+      kind === 'attestations' ? progressGraph('Attested packages over time', (data.attestations || []).map(function (day) {
+        return { date: day.date, done: day.attested, total: day.packages };
+      }), 'Attested', 'Not attested') : '',
       full
     );
   }
