@@ -6,7 +6,8 @@
   for it here. With `view="python"`, it shows PyPI packages by the oldest Python
   they support instead, with `view="attestations"` whether they have
   attestations, and with `view="organizations"` which organizations have a
-  SECURITY.md. None of these needs such words.
+  SECURITY.md, and with `view="owners"` how each owner does on the others.
+  None of these needs such words.
 {% endcomment %}
 {%- assign inventory = site.security_inventory | append: "/topics/" | append: include.id -%}
 <div class="security-topic" data-source="{{ inventory }}.json" data-view="{{ include.view }}"

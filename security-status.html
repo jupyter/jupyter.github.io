@@ -15,6 +15,7 @@ permalink: /security/status
         <a href="#security-policy">SECURITY.md</a>
         <a href="#pypi-attestations">PyPI attestations</a>
         <a href="#supported-python">Python versions</a>
+        <a href="#owner">Owners</a>
       </nav>
 
       <p>
@@ -66,6 +67,15 @@ permalink: /security/status
         and in its repository, where the next release is prepared.
       </p>
       {% include security-topic.html id="supported-python" view="python" %}
+      </section>
+
+      <section id="owner">
+      <h2>Owners</h2>
+      <p>
+        Each repository names the part of the project that looks after it, in its <code>Owner</code> custom property.
+        Here is how each owner's repositories do on the other tabs. Click an owner to see its repositories.
+      </p>
+      {% include security-topic.html id="owner" view="owners" %}
       </section>
     </div>
   </div>
