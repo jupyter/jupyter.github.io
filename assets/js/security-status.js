@@ -106,10 +106,13 @@
   function npmView(data) {
     var view = attestationView(data);
     var items = [];
-    data.repos.concat(data.not_applicable).forEach(function (repo) {
-      repo.npm_packages.forEach(function (p) {
+    var archived = data.archived_repos || [];
+    data.repos.concat(data.not_applicable, archived).forEach(function (repo) {
+      (repo.npm_packages || []).forEach(function (p) {
         // deprecated is left out of the counts, as archived is
-        items.push(Object.assign({ repo: repo.repo, owner: repo.owner, archived: p.deprecated }, p));
+        items.push(Object.assign({
+          repo: repo.repo, repoArchived: archived.indexOf(repo) >= 0, owner: repo.owner, archived: p.deprecated
+        }, p));
       });
     });
     view.items = items.sort(function (a, b) { return b.downloads - a.downloads; });
@@ -117,7 +120,7 @@
     view.cells = function (p) {
       var key = view.keyOf(p);
       var link = el('a', { href: 'https://www.npmjs.com/package/' + p.name, textContent: p.name });
-      return [[link, archivedNote(p.deprecated, 'deprecated')], repoLink(p),
+      return [[link, archivedNote(p.deprecated, 'deprecated')], [repoLink(p), archivedNote(p.repoArchived)],
         [view.mark(key, 'security-key'), view.label(key)], p.trusted_publishing ? 'yes' : 'no',
         p.published ? timeAgo(p.published) : '', number(p.downloads)];
     };
