@@ -26,6 +26,7 @@
 
   // What a topic draws: `items`, and the `keys` that color them.
   function statusView(data, labels) {
+    var why = 'reasons' in labels; // the data's explanation of each status
     var skipped = data.not_applicable || [];
     function keyOf(repo) { return skipped.indexOf(repo) >= 0 ? NA : statusOf(repo); }
     function label(status) { return status === NA ? 'Not applicable' : labels[status]; }
@@ -39,10 +40,10 @@
       mark: function (status, className) {
         return el('span', { className: className + ' security-' + status.replace(' ', '-') });
       },
-      header: ['repository', 'status', 'files', 'downloads/month'],
+      header: ['repository', 'status'].concat(why ? ['why'] : [], ['files', 'downloads/month']),
       cells: function (repo) {
-        return [repoLink(repo), [view.mark(keyOf(repo), 'security-key'), label(keyOf(repo))],
-          fileLinks(repo), number(repo.downloads)];
+        return [repoLink(repo), [view.mark(keyOf(repo), 'security-key'), label(keyOf(repo))]]
+          .concat(why ? [repo.reason] : [], [fileLinks(repo), number(repo.downloads)]);
       }
     };
     return view;

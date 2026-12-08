@@ -12,6 +12,7 @@ permalink: /security/status
     <div class="container content security-page">
       <nav class="security-tabs" aria-label="Topics">
         <a href="#zizmor">zizmor</a>
+        <a href="#security-policy">SECURITY.md</a>
         <a href="#supported-python">Python versions</a>
       </nav>
 
@@ -34,6 +35,21 @@ permalink: /security/status
         done="Runs in CI"
         partial="Set up, but not in CI"
         missing="Not set up" %}
+      </section>
+
+      <section id="security-policy">
+      <h2>How to report a vulnerability</h2>
+      <p>
+        A <code>SECURITY.md</code> file tells people where to report a vulnerability. GitHub uses the repository's
+        own, or else the one in its organization's <code>.github</code> repository.
+        We want one for every repository that ships a package or a container image.
+        The others are not applicable.
+      </p>
+      {% include security-topic.html id="security-policy"
+        done="Has a SECURITY.md"
+        partial="Reports may go elsewhere"
+        missing="No SECURITY.md"
+        reasons=true %}
       </section>
 
       <section id="supported-python">
