@@ -108,14 +108,16 @@
     var items = [];
     data.repos.concat(data.not_applicable).forEach(function (repo) {
       repo.npm_packages.forEach(function (p) {
-        items.push(Object.assign({ repo: repo.repo, owner: repo.owner }, p));
+        // deprecated is left out of the counts, as archived is
+        items.push(Object.assign({ repo: repo.repo, owner: repo.owner, archived: p.deprecated }, p));
       });
     });
     view.items = items.sort(function (a, b) { return b.downloads - a.downloads; });
     view.header = ['package', 'repository', 'attestations', 'trusted publishing', 'latest release', 'downloads/month'];
     view.cells = function (p) {
       var key = view.keyOf(p);
-      return [el('a', { href: 'https://www.npmjs.com/package/' + p.name, textContent: p.name }), repoLink(p),
+      var link = el('a', { href: 'https://www.npmjs.com/package/' + p.name, textContent: p.name });
+      return [[link, archivedNote(p.deprecated, 'deprecated')], repoLink(p),
         [view.mark(key, 'security-key'), view.label(key)], p.trusted_publishing ? 'yes' : 'no',
         p.published ? timeAgo(p.published) : '', number(p.downloads)];
     };
@@ -199,8 +201,8 @@
   }
 
   // on PyPI for a package, on GitHub for a repository
-  function archivedNote(archived) {
-    return archived ? el('span', { className: 'security-archived', textContent: ' (archived)' }) : '';
+  function archivedNote(archived, word) {
+    return archived ? el('span', { className: 'security-archived', textContent: ' (' + (word || 'archived') + ')' }) : '';
   }
 
   function repoLink(item) {
