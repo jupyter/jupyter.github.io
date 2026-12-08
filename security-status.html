@@ -15,6 +15,7 @@ permalink: /security/status
         <a href="#pull-request-target">pull_request_target</a>
         <a href="#security-policy">SECURITY.md</a>
         <a href="#pypi-attestations">PyPI attestations</a>
+        <a href="#npm-attestations">npm attestations</a>
         <a href="#supported-python">Python versions</a>
         <a href="#owner">Owners</a>
       </nav>
@@ -72,6 +73,17 @@ permalink: /security/status
         They appear from the next release on.
       </p>
       {% include security-topic.html id="pypi-attestations" view="attestations" %}
+      </section>
+
+      <section id="npm-attestations">
+      <h2>npm packages with attestations</h2>
+      <p>
+        npm calls its attestation <a href="https://docs.npmjs.com/generating-provenance-statements">provenance</a>:
+        it says which repository and workflow published a version.
+        <a href="https://docs.npmjs.com/trusted-publishers">Trusted publishing</a> adds it by itself and needs no
+        stored token. It appears from the next release on.
+      </p>
+      {% include security-topic.html id="npm-trusted-publishing" view="npm" %}
       </section>
 
       <section id="supported-python">

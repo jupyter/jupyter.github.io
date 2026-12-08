@@ -222,3 +222,9 @@
     &:hover { text-decoration: underline; }
   }
 }
+
+// in the tabs: green once there is nothing left to do
+.security-tally {
+  font-size: 0.85em;
+  &.security-yes { color: #1a7f37; font-weight: bold; }
+}

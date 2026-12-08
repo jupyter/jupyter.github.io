@@ -102,6 +102,26 @@
     return view;
   }
 
+  // One item per npm package: whether its latest version has provenance, which is npm's attestation
+  function npmView(data) {
+    var view = attestationView(data);
+    var items = [];
+    data.repos.concat(data.not_applicable).forEach(function (repo) {
+      repo.npm_packages.forEach(function (p) {
+        items.push(Object.assign({ repo: repo.repo, owner: repo.owner }, p));
+      });
+    });
+    view.items = items.sort(function (a, b) { return b.downloads - a.downloads; });
+    view.header = ['package', 'repository', 'attestations', 'trusted publishing', 'latest release', 'downloads/month'];
+    view.cells = function (p) {
+      var key = view.keyOf(p);
+      return [el('a', { href: 'https://www.npmjs.com/package/' + p.name, textContent: p.name }), repoLink(p),
+        [view.mark(key, 'security-key'), view.label(key)], p.trusted_publishing ? 'yes' : 'no',
+        p.published ? timeAgo(p.published) : '', number(p.downloads)];
+    };
+    return view;
+  }
+
   // One item per PyPI package, colored by the oldest Python its latest release supports.
   function pythonView(data) {
     var items = packagesOf(data);
@@ -381,6 +401,7 @@
     });
     var covered = orgs.reduce(function (total, org) { return total + org.repos - org.uncovered; }, 0);
     var total = orgs.reduce(function (sum, org) { return sum + org.repos; }, 0);
+    tally(root, covered, total);
 
     function node(org) {
       var github = org.name + '/.github';
@@ -425,6 +446,7 @@
       return b.unset.length - a.unset.length || a.name.localeCompare(b.name);
     });
     var unset = sorted.reduce(function (sum, org) { return sum + org.unset.length; }, 0);
+    tally(root, data.repos.length - unset, data.repos.length);
 
     function mark(set) {
       return el('span', { className: set ? 'security-yes' : 'security-no', textContent: set ? '\u2713 ' : '\u2717 ' });
@@ -462,6 +484,7 @@
     }
     var names = Object.keys(orgs).sort(function (a, b) { return missing(b) - missing(a) || a.localeCompare(b); });
     var left = names.reduce(function (sum, name) { return sum + missing(name); }, 0);
+    tally(root, data.repos.filter(function (repo) { return repo.done; }).length, data.repos.length);
 
     function line(repo) {
       var files = repo.evidence.map(function (path) {
@@ -493,6 +516,15 @@
     );
   }
 
+  // "(done/total)" after the tab's name, to see at a glance what is left
+  function tally(root, done, total) {
+    var tab = document.querySelector('a[href="#' + root.closest('section').id + '"]');
+    tab.append(el('span', {
+      className: done === total ? 'security-tally security-yes' : 'security-tally',
+      textContent: ' (' + done + '/' + total + ')'
+    }));
+  }
+
   function draw(root, data) {
     if (root.dataset.view === 'triggers') return drawTriggers(root, data);
     if (root.dataset.view === 'owners') return drawOwners(root, data);
@@ -501,11 +533,17 @@
     var byStatus = !kind; // repositories by their status; the other kinds show packages
     var hasDone = kind !== 'python';
     var view = byStatus ? statusView(data, root.dataset)
-      : kind === 'attestations' ? attestationView(data) : pythonView(data);
+      : kind === 'attestations' ? attestationView(data) : kind === 'npm' ? npmView(data) : pythonView(data);
     var items = view.items;
     var all = count(items, view);
     var applicable = live(items).length - (all[NA] || 0);
     var percent = applicable ? Math.floor(all.done * 100 / applicable) : 100;
+    if (hasDone) tally(root, all.done, applicable);
+    else {
+      tally(root, live(items).filter(function (p) {
+        return p.oldest_python && compareVersions(p.oldest_python, OLDEST_PYTHON_WITH_SECURITY_FIXES) >= 0;
+      }).length, live(items).length);
+    }
 
     var sort = { column: view.header.length - 1, descending: true }; // most downloaded first
     var groups = el('div');
@@ -622,9 +660,11 @@
           }))
         ])
       ]) : '',
-      kind === 'attestations' ? progressGraph('Attested packages over time', (data.attestations || []).map(function (day) {
-        return { date: day.date, done: day.attested, total: day.packages };
-      }), 'Attested', 'Not attested') : '',
+      kind === 'attestations' || kind === 'npm' ? progressGraph('Attested packages over time',
+        (data.attestations || []).map(function (day) {
+          var counted = day[kind === 'npm' ? 'npm' : 'pypi'];
+          return { date: day.date, done: counted.attested, total: counted.packages };
+        }), 'Attested', 'Not attested') : '',
       full
     );
   }
