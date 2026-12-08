@@ -260,44 +260,53 @@
     });
   }
 
-  // [Monday, numbers] per week: those of its last day, or of the week before if it has none
-  function weekly(history) {
-    var byWeek = {};
-    var weeks = [];
+  // One [date, numbers] per week or per day. One without numbers of its own repeats those of the one before.
+  function resample(history, daily) {
+    var byDate = {};
+    var dates = [];
     history.slice().sort(function (a, b) { return a.date.localeCompare(b.date); }).forEach(function (day) {
       var date = new Date(day.date);
-      var monday = date - (date.getUTCDay() + 6) % 7 * 864e5;
-      byWeek[monday] = day;
-      weeks.push(monday);
+      var start = date - (daily ? 0 : (date.getUTCDay() + 6) % 7 * 864e5); // that day, or its Monday
+      byDate[start] = day;
+      dates.push(start);
     });
     var filled = [];
-    for (var monday = weeks[0], day; monday <= weeks[weeks.length - 1]; monday += 7 * 864e5) {
-      day = byWeek[monday] || day;
-      filled.push([new Date(monday).toISOString().slice(0, 10), day]);
+    var step = (daily ? 1 : 7) * 864e5;
+    for (var start = dates[0], day; start <= dates[dates.length - 1]; start += step) {
+      day = byDate[start] || day;
+      filled.push([new Date(start).toISOString().slice(0, 10), day]);
     }
     return filled;
   }
 
-  // One bar per week, with the statuses stacked and done at the bottom
   function timeGraph(history, view) {
-    var weeks = weekly(history);
+    var select = el('select', {}, [el('option', { textContent: 'week' }), el('option', { textContent: 'day' })]);
+    var graph = el('div');
+    function redraw() { graph.replaceChildren(bars(history, view, select.value === 'day')); }
+    select.addEventListener('change', redraw);
+    redraw();
+    return el('div', {}, [el('div', { className: 'security-filters' }, [el('label', {}, ['One bar per ', select])]), graph]);
+  }
+
+  function bars(history, view, daily) {
+    var weeks = resample(history, daily);
     var most = Math.max.apply(null, weeks.map(function (week) {
       return view.keys.reduce(function (sum, key) { return sum + week[1][key]; }, 0);
     })) || 1;
-    var bars = weeks.map(function (week) {
+    var columns = weeks.map(function (week) {
       var column = el('div', {}, view.keys.map(function (key) {
         var part = view.mark(key, '');
         part.style.height = week[1][key] * 100 / most + '%';
         return part;
       }));
-      column.dataset.tip = 'Week of ' + week[0] + ': ' + view.keys.map(function (key) {
+      column.dataset.tip = (daily ? '' : 'Week of ') + week[0] + ': ' + view.keys.map(function (key) {
         return view.label(key) + ' ' + week[1][key];
       }).join(' \u00b7 ');
       return column;
     });
     return el('div', { className: 'security-graph' }, [
       el('div', { className: 'security-graph-counts' }, [el('span', { textContent: most }), el('span', { textContent: 0 })]),
-      el('div', { className: 'security-graph-plot', ariaHidden: 'true' }, bars),
+      el('div', { className: 'security-graph-plot', ariaHidden: 'true' }, columns),
       el('div', { className: 'security-graph-dates' }, [
         el('span', { textContent: weeks[0][0] }), el('span', { textContent: weeks[weeks.length - 1][0] })
       ])
@@ -326,7 +335,7 @@
     ]);
   }
 
-  // A weekly graph of how many of a total are done. `days` have a date, the count `done` and the `total`.
+  // A graph over time of how many of a total are done. `days` have a date, the count `done` and the `total`.
   function progressGraph(title, days, done, rest) {
     if (!days.length) return '';
     var view = {
