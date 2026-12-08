@@ -292,6 +292,22 @@
     ]);
   }
 
+  // How many repositories were covered, week by week
+  function coverageGraph(coverage) {
+    if (!coverage.length) return '';
+    var view = {
+      keys: ['covered', 'uncovered'],
+      label: function (key) { return key === 'covered' ? 'Covered' : 'Not covered'; },
+      mark: function (key) { return el('span', { className: key === 'covered' ? 'security-done' : 'security-missing' }); }
+    };
+    return el('div', {}, [
+      el('h3', { textContent: 'Repositories covered over time' }),
+      timeGraph(coverage.map(function (day) {
+        return { date: day.date, covered: day.covered, uncovered: day.repos - day.covered };
+      }), view)
+    ]);
+  }
+
   // SECURITY.md as a tree. Under an organization without one are all its repositories, with or without their own;
   // under an organization with one, only those whose own file replaces it.
   function drawPolicies(root, data) {
@@ -340,6 +356,7 @@
         ' of ' + orgs.length + ' organizations have a SECURITY.md in their .github repository. ' +
           covered + ' of ' + total + ' repositories are covered.'
       ]),
+      coverageGraph(data.coverage || []),
       el('ul', { className: 'security-tree' }, orgs.map(node))
     );
   }
