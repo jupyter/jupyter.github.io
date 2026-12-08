@@ -144,6 +144,7 @@
   .security-yes, .security-no { font-weight: bold; }
   .security-yes { color: #1a7f37; }
   .security-no { color: #cf222e; }
+  .security-maybe { color: #9a6700; font-weight: bold; }
   .security-tree {
     padding: 0;
     list-style: none;
@@ -157,6 +158,7 @@
     }
     ul:empty { display: none; }
     ul li { break-inside: avoid; }
+    &.security-files ul { columns: auto; } // each line is long
   }
   .security-stale {
     padding: 8px 12px;

@@ -12,6 +12,7 @@ permalink: /security/status
     <div class="container content security-page">
       <nav class="security-tabs" aria-label="Topics">
         <a href="#zizmor">zizmor</a>
+        <a href="#pull-request-target">pull_request_target</a>
         <a href="#security-policy">SECURITY.md</a>
         <a href="#pypi-attestations">PyPI attestations</a>
         <a href="#supported-python">Python versions</a>
@@ -37,6 +38,19 @@ permalink: /security/status
         done="Runs in CI"
         partial="Set up, but not in CI"
         missing="Not set up" %}
+      </section>
+
+      <section id="pull-request-target">
+      <h2>Workflows that run on pull_request_target</h2>
+      <p>
+        A workflow triggered by
+        <a href="https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target"><code>pull_request_target</code></a>
+        can read the repository's secrets, so a pull request that gets its code run there can steal them.
+        Most can use <code>pull_request</code> instead. GitHub planned to block these runs by default from
+        December 2, 2026. One that has been reviewed and is safe can say so with a
+        <code># zizmor: ignore[dangerous-triggers]</code> comment.
+      </p>
+      {% include security-topic.html id="pull-request-target" view="triggers" done="No pull_request_target" partial="Reviewed or disabled" missing="To fix" %}
       </section>
 
       <section id="security-policy">

@@ -7,7 +7,7 @@
   they support instead, with `view="attestations"` whether they have
   attestations, and with `view="organizations"` which organizations have a
   SECURITY.md, and with `view="owners"` which have an owner.
-  None of these needs such words.
+  Of these, only `view="triggers"`, what is left to do, uses the three words.
 {% endcomment %}
 {%- assign inventory = site.security_inventory | append: "/topics/" | append: include.id -%}
 <div class="security-topic" data-source="{{ inventory }}.json" data-view="{{ include.view }}"

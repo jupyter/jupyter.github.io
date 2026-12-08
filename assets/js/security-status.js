@@ -279,6 +279,12 @@
     return filled;
   }
 
+  // The history only has the days the numbers changed, so the newest ones still hold on the day of the update
+  function upToDate(data) {
+    var newest = data.history.reduce(function (a, b) { return a.date > b.date ? a : b; });
+    return data.history.concat(Object.assign({}, newest, { date: data.updated }));
+  }
+
   function timeGraph(history, view) {
     var select = el('select', {}, [el('option', { textContent: 'week' }), el('option', { textContent: 'day' })]);
     var graph = el('div');
@@ -443,7 +449,52 @@
     );
   }
 
+  // pull_request_target as a tree of what is left to do: by organization, the repositories and their workflow files
+  function drawTriggers(root, data) {
+    var view = statusView(data, root.dataset);
+    var orgs = {};
+    data.repos.filter(function (repo) { return !repo.done; }).forEach(function (repo) {
+      var name = repo.repo.split('/')[0];
+      (orgs[name] = orgs[name] || []).push(repo);
+    });
+    function missing(name) {
+      return orgs[name].filter(function (repo) { return !repo.partial; }).length;
+    }
+    var names = Object.keys(orgs).sort(function (a, b) { return missing(b) - missing(a) || a.localeCompare(b); });
+    var left = names.reduce(function (sum, name) { return sum + missing(name); }, 0);
+
+    function line(repo) {
+      var files = repo.evidence.map(function (path) {
+        var href = 'https://github.com/' + repo.repo + '/blob/' + repo.commit + '/' + path;
+        return [' ', el('a', { href: href, textContent: path.replace('.github/workflows/', '') })];
+      });
+      return el('li', {}, [
+        el('span', { className: repo.partial ? 'security-maybe' : 'security-no', textContent: repo.partial ? '~ ' : '\u2717 ' }),
+        el('a', { href: 'https://github.com/' + repo.repo, textContent: repo.repo.split('/')[1] }),
+        repo.partial ? ' (reviewed or disabled):' : ':'
+      ].concat(...files));
+    }
+
+    root.replaceChildren(
+      updatedNote(data.updated, root.dataset.source.replace(/json$/, 'html')),
+      el('p', { className: 'security-headline' }, [
+        el('strong', { textContent: left }),
+        ' of ' + (data.repos.length) + ' repositories with workflows have a pull_request_target one to fix'
+      ]),
+      el('h3', { textContent: 'Over time' }),
+      // only the repositories with workflows
+      timeGraph(upToDate(data), Object.assign({}, view, { keys: ['done', 'partial', 'missing'] })),
+      el('h3', { textContent: 'Left to do' }),
+      el('ul', { className: 'security-tree security-files' }, names.map(function (name) {
+        return el('li', {}, [el('strong', { textContent: name }), el('ul', {}, orgs[name].sort(function (a, b) {
+          return a.partial - b.partial || a.repo.localeCompare(b.repo);
+        }).map(line))]);
+      }))
+    );
+  }
+
   function draw(root, data) {
+    if (root.dataset.view === 'triggers') return drawTriggers(root, data);
     if (root.dataset.view === 'owners') return drawOwners(root, data);
     if (root.dataset.view === 'organizations') return drawPolicies(root, data);
     var kind = root.dataset.view;
@@ -563,7 +614,7 @@
       // the history only counts statuses
       byStatus ? el('div', {}, [
         el('h3', { textContent: 'Over time' }),
-        timeGraph(data.history, view),
+        timeGraph(upToDate(data), view),
         el('details', {}, [
           el('summary', { textContent: 'Numbers' }),
           table(['date', 'repositories'].concat(STATUSES.map(view.label)), data.history.map(function (day) {
