@@ -65,6 +65,30 @@ jobs:
         # banner.html is an HTML fragment so it can be fetched and included in a page
         blacklist: banner.html
 
+  security-txt:
+
+    runs-on: ubuntu-latest
+    name: Check security.txt expiry
+    permissions:
+      contents: read
+
+    steps:
+    - uses: actions/checkout@v2
+
+    # RFC 9116 makes Expires mandatory, and a file past it should not be used. Failing a year ahead leaves time to renew it.
+    - name: Check that security.txt expires more than a year from now
+      run: |
+        expires=$(sed -n 's/^Expires: *//p' .well-known/security.txt)
+        if [ -z "$expires" ]; then
+          echo "::error file=.well-known/security.txt::No Expires field"
+          exit 1
+        fi
+        if [ "$(date -d "$expires" +%s)" -le "$(date -d '+1 year' +%s)" ]; then
+          echo "::error file=.well-known/security.txt::Expires: $expires is less than a year away: renew it"
+          exit 1
+        fi
+        echo "Expires: $expires"
+
   check-links:
 
     runs-on: ubuntu-latest
