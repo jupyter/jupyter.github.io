@@ -39,6 +39,8 @@
   .security-done { background-color: $blue; }
   .security-partial { background-color: $orange; }
   .security-missing { background-color: #d5d5d5; }
+  // attested, but with a token: striped, as blue that is not quite there
+  .security-token { background: repeating-linear-gradient(45deg, $blue 0 3px, #8cc4ec 3px 6px); }
   // striped, so it doesn't look like something left to do
   .security-not-applicable { background: repeating-linear-gradient(45deg, #ddd 0 2px, #f7f7f7 2px 5px); }
 

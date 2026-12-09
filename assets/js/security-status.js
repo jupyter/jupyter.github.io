@@ -108,6 +108,12 @@
   // One item per npm package: whether its latest version has provenance, which is npm's attestation
   function npmView(data) {
     var view = attestationView(data);
+    view.keys = ['done', 'token', 'missing'];
+    view.doneKeys = ['done', 'token'];
+    view.keyOf = function (p) { return !p.attested ? 'missing' : p.trusted_publishing ? 'done' : 'token'; };
+    view.label = function (key) {
+      return { done: 'Attested, trusted publishing', token: 'Attested, published with a token', missing: 'Not attested' }[key];
+    };
     var items = [];
     var archived = data.archived_repos || [];
     data.repos.concat(data.not_applicable, archived).forEach(function (repo) {
@@ -238,6 +244,11 @@
   // Nothing is left to do on what is archived, so the bars and totals skip it
   function live(items) {
     return items.filter(function (item) { return !item.archived && !item.repoArchived; });
+  }
+
+  // How many are done. npm's attested packages come in two kinds, by trusted publishing or with a token.
+  function doneOf(counts, view) {
+    return (view.doneKeys || ['done']).reduce(function (sum, key) { return sum + (counts[key] || 0); }, 0);
   }
 
   function count(items, view) {
@@ -566,7 +577,7 @@
     var all = count(items, view);
     var applicable = live(items).length - (all[NA] || 0);
     var percent = applicable ? Math.floor(all.done * 100 / applicable) : 100;
-    if (hasDone) tally(root, all.done, applicable);
+    if (hasDone) tally(root, doneOf(all, view), applicable);
     else {
       tally(root, live(items).filter(function (p) {
         return p.oldest_python && compareVersions(p.oldest_python, OLDEST_PYTHON_WITH_SECURITY_FIXES) >= 0;
@@ -619,7 +630,7 @@
       var rows = Object.keys(byName).map(function (key) {
         return { name: key, total: live(byName[key]).length, counts: count(byName[key], view) };
       }).filter(function (r) { return r.total; }).sort(function (a, b) {
-        function left(r) { return r.total - (r.counts.done || 0) - (r.counts[NA] || 0); }
+        function left(r) { return r.total - doneOf(r.counts, view) - (r.counts[NA] || 0); }
         return left(b) - left(a) || a.name.localeCompare(b.name);
       });
       var most = Math.max.apply(null, rows.map(function (r) { return r.total; }));
@@ -637,7 +648,7 @@
             heading.scrollIntoView();
           }
         });
-        return row([button, bar(r.counts, most, view), hasDone ? r.counts.done + ' of ' + (r.total - (r.counts[NA] || 0)) : r.total]);
+        return row([button, bar(r.counts, most, view), hasDone ? doneOf(r.counts, view) + ' of ' + (r.total - (r.counts[NA] || 0)) : r.total]);
       })));
     }
 
@@ -664,7 +675,7 @@
     root.replaceChildren(
       updatedNote(data.updated, root.dataset.source.replace(/json$/, 'html')),
       el('p', { className: 'security-headline' }, [
-        el('strong', { textContent: byStatus ? percent + '%' : hasDone ? all.done : live(items).length }),
+        el('strong', { textContent: byStatus ? percent + '%' : hasDone ? doneOf(all, view) : live(items).length }),
         byStatus ? ' done: ' + all.done + ' of ' + applicable + ' repositories it applies to'
           : hasDone ? ' of ' + live(items).length + view.headline
           : ' packages, by the oldest Python their latest release supports'
