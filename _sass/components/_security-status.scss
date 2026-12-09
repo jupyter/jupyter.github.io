@@ -195,6 +195,7 @@
   // the statuses and the counts
   td:nth-child(2), td:nth-child(3):last-child { white-space: nowrap; }
   time { white-space: nowrap; }
+  td:has(.security-downloads), table:has(.security-downloads) th:last-child { text-align: right; }
   td:has(.security-bar) { width: 50%; }
   td .security-bar {
     min-width: 120px;

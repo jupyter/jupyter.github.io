@@ -64,7 +64,10 @@
     var archived = data.archived_repos || [];
     data.repos.concat(archived).forEach(function (repo) {
       repo.packages.forEach(function (p) {
+        var conda = p.conda_downloads;
         items.push(Object.assign({}, p, {
+          downloads: p.downloads == null && conda == null ? null : (p.downloads || 0) + (conda || 0),
+          pypi: p.downloads, conda: conda, condaMonth: data.conda_month,
           repo: repo.repo, repoArchived: archived.indexOf(repo) >= 0, owner: repo.owner, tested: repo.tested_python,
           committed: repo.last_commit, ci: repo.ci, publishing: repo.pypi_publishing
         }));
@@ -96,7 +99,7 @@
       header: ['package', 'repository', 'attestations', 'latest release', 'publishes from', 'downloads/month'],
       cells: function (p) {
         return [packageLink(p), [repoLink(p), archivedNote(p.repoArchived)], [mark(keyOf(p), 'security-key'), label(keyOf(p))],
-          p.published ? timeAgo(p.published) : '', PUBLISHING[p.publishing] || '', number(p.downloads)];
+          p.published ? timeAgo(p.published) : '', PUBLISHING[p.publishing] || '', downloadsOf(p)];
       }
     };
     return view;
@@ -169,14 +172,34 @@
         return [packageLink(p), [repoLink(p), archivedNote(p.repoArchived)],
           p.published ? timeAgo(p.published) : '', shifted(keyOf(p)), onGitHub(p),
           p.tested || '', p.committed ? [timeAgo(p.committed), ciMark(p.ci)] : '',
-          number(p.downloads)];
+          downloadsOf(p)];
       }
     };
     return view;
   }
 
-  function number(value) {
-    return value === null ? '' : value.toLocaleString('en-US');
+  var COMPACT = new Intl.NumberFormat('en', { notation: 'compact', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+  // Always one decimal, so that the points line up in a right-aligned column. A number below 1000 has none and no
+  // unit, so figure spaces take their place, as wide as ".0K".
+  function compact(value) {
+    return value < 1000 ? value + '\u2007\u2007\u2007' : COMPACT.format(value);
+  }
+
+  // Compact text, the exact number on hover. data-sort keeps the sort on the real number.
+  function number(value, tip) {
+    if (value == null) return '';
+    var span = el('span', { className: 'security-downloads', textContent: compact(value) });
+    span.title = tip || value.toLocaleString('en-US');
+    span.dataset.sort = value;
+    return span;
+  }
+
+  function downloadsOf(p) {
+    if (p.conda == null) return number(p.downloads);
+    var month = p.condaMonth ? ' (' + p.condaMonth + ')' : '';
+    return number(p.downloads, 'PyPI ' + (p.pypi || 0).toLocaleString('en-US') + ' + conda-forge ' +
+      p.conda.toLocaleString('en-US') + month);
   }
 
   // "3 months ago", with the date on hover
