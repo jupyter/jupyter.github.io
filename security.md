@@ -43,6 +43,8 @@ Known vulnerabilities are tracked using the [CVE vendor ID 15653 for Jupyter](ht
 [GitHub](https://docs.github.com/en/code-security/supply-chain-security/managing-vulnerabilities-in-your-projects-dependencies/about-alerts-for-vulnerable-dependencies) provides alerts about vulnerable dependencies.
 If your supply chain includes Jupyter projects, these alerts can help you respond to vulnerabilities quickly and easily.
 
+The [security status](/security/status) page shows how Jupyter's repositories are doing on security tasks.
+
 ## Security documentation
 
 Several Jupyter projects maintain security-related documentation regarding usage or deployment of

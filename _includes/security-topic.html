@@ -1,0 +1,18 @@
+{% comment %}
+  One topic of the Jupyter Security Inventory, such as "zizmor". Its data is
+  read in the browser by assets/js/security-status.js, so it is as current as
+  the inventory, with no rebuild of this site. The data only says whether a
+  repository is done or partial: `done`, `partial` and `missing` are the words
+  for it here. With `view="python"`, it shows PyPI packages by the oldest Python
+  they support instead, with `view="attestations"` or `view="npm"` whether
+  PyPI or npm packages have attestations, and with `view="organizations"` which organizations have a
+  SECURITY.md, and with `view="owners"` which have an owner.
+  Of these, only `view="triggers"`, what is left to do, uses the three words.
+{% endcomment %}
+{%- assign inventory = site.security_inventory | append: "/topics/" | append: include.id -%}
+<div class="security-topic" data-source="{{ inventory }}.json" data-view="{{ include.view }}"
+     data-done="{{ include.done }}" data-partial="{{ include.partial }}" data-missing="{{ include.missing }}">
+  <p class="security-topic-message" role="status">
+    See <a href="{{ inventory }}.html">the results in the Security Inventory</a>.
+  </p>
+</div>

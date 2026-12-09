@@ -1,0 +1,109 @@
+---
+layout: default
+title: Security status
+tagline: How Project Jupyter's repositories are doing on security tasks.
+permalink: /security/status
+---
+
+{% include page-header.html title=page.title tagline=page.tagline %}
+
+<article>
+  <div class="section-white">
+    <div class="container content security-page">
+      <nav class="security-tabs" aria-label="Topics">
+        <a href="#zizmor">zizmor</a>
+        <a href="#pull-request-target">pull_request_target</a>
+        <a href="#security-policy">SECURITY.md</a>
+        <a href="#pypi-attestations">PyPI attestations</a>
+        <a href="#npm-attestations">npm attestations</a>
+        <a href="#supported-python">Python versions</a>
+        <a href="#owner">Owners</a>
+      </nav>
+
+      <p>
+        These numbers come from the
+        <a href="https://security-inventory.readthedocs.io/en/latest/">Jupyter Security Inventory</a>,
+        which scans every public repository of the project's organizations each day.
+        To report a vulnerability, see <a href="/security">Security</a>.
+      </p>
+
+      <section id="zizmor">
+      <h2>GitHub workflows checked with zizmor</h2>
+      <p>
+        <a href="https://docs.zizmor.sh/">zizmor</a> finds security problems in GitHub Actions workflows.
+        We want every repository with workflows to run it in CI.
+        A repository is not applicable when it has nothing to check: no <code>.yml</code> or <code>.yaml</code>
+        file in <code>.github/workflows/</code>.
+      </p>
+      {% include security-topic.html id="zizmor"
+        done="Runs in CI"
+        partial="Set up, but not in CI"
+        missing="Not set up" %}
+      </section>
+
+      <section id="pull-request-target">
+      <h2>Workflows that run on pull_request_target</h2>
+      <p>
+        A workflow triggered by
+        <a href="https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target"><code>pull_request_target</code></a>
+        can read the repository's secrets, so a pull request that gets its code run there can steal them.
+        Most can use <code>pull_request</code> instead. GitHub planned to block these runs by default from
+        December 2, 2026. One that has been reviewed and is safe can say so with a
+        <code># zizmor: ignore[dangerous-triggers]</code> comment.
+      </p>
+      {% include security-topic.html id="pull-request-target" view="triggers" done="No pull_request_target" partial="Reviewed or disabled" missing="To fix" %}
+      </section>
+
+      <section id="security-policy">
+      <h2>How to report a vulnerability</h2>
+      <p>
+        A <code>SECURITY.md</code> file tells people where to report a vulnerability. GitHub uses the repository's
+        own, or else the one in its organization's <code>.github</code> repository, so that one file covers
+        every repository of the organization.
+      </p>
+      {% include security-topic.html id="security-policy" view="organizations" %}
+      </section>
+
+      <section id="pypi-attestations">
+      <h2>PyPI releases with attestations</h2>
+      <p>
+        An <a href="https://docs.pypi.org/attestations/">attestation</a> says which repository and workflow published
+        a file, so users can check where it came from. To get them, publish from a GitHub workflow with
+        <a href="https://docs.pypi.org/trusted-publishers/">trusted publishing</a> instead of a token.
+        They appear from the next release on.
+      </p>
+      {% include security-topic.html id="pypi-attestations" view="attestations" %}
+      </section>
+
+      <section id="npm-attestations">
+      <h2>npm packages with attestations</h2>
+      <p>
+        npm calls its attestation <a href="https://docs.npmjs.com/generating-provenance-statements">provenance</a>:
+        it says which repository and workflow published a version.
+        <a href="https://docs.npmjs.com/trusted-publishers">Trusted publishing</a> adds it by itself and needs no
+        stored token. It appears from the next release on.
+      </p>
+      {% include security-topic.html id="npm-trusted-publishing" view="npm" %}
+      </section>
+
+      <section id="supported-python">
+      <h2>Oldest supported Python</h2>
+      <p>
+        The oldest Python version each of our PyPI packages supports, in its latest release
+        and in its repository, where the next release is prepared.
+      </p>
+      {% include security-topic.html id="supported-python" view="python" %}
+      </section>
+
+      <section id="owner">
+      <h2>Owners</h2>
+      <p>
+        Each repository names the part of the project that looks after it, in its <code>Owner</code> custom property.
+      </p>
+      {% include security-topic.html id="owner" view="owners" %}
+      </section>
+    </div>
+  </div>
+</article>
+
+<script src="/assets/js/security-status.js"></script>
