@@ -84,17 +84,24 @@
 
   // One item per PyPI package: whether every file of its latest release has an attestation
   function attestationView(data) {
-    function keyOf(p) { return p.attested ? 'done' : 'missing'; }
-    function label(key) { return key === 'done' ? 'Attested' : 'Not attested'; }
+    function keyOf(p) { return p.attested ? 'done' : p.publishing === 'token' ? 'switch' : 'missing'; }
+    function label(key) {
+      return { done: 'Attested', switch: 'Not attested, publishes with a token', missing: 'Not attested' }[key];
+    }
     function mark(key, className) { return el('span', { className: className + ' security-' + key }); }
     var view = {
       noun: 'packages',
       keyName: 'Status',
       items: packagesOf(data),
-      keys: ['done', 'missing'],
+      keys: ['done', 'switch', 'missing'],
       keyOf: keyOf,
       label: label,
       mark: mark,
+      // a day of the history: the days before the scans knew how packages publish have no token count
+      history: function (day, date) {
+        var token = day.token || 0;
+        return { date: date, done: day.attested, switch: token, missing: day.packages - day.attested - token };
+      },
       headline: ' packages have attestations on their latest release',
       header: ['package', 'repository', 'attestations', 'latest release', 'publishes from', 'downloads/month'],
       cells: function (p) {
@@ -113,6 +120,11 @@
     view.keyOf = function (p) { return !p.attested ? 'missing' : p.trusted_publishing ? 'done' : 'token'; };
     view.label = function (key) {
       return { done: 'Attested, trusted publishing', token: 'Attested, published with a token', missing: 'Not attested' }[key];
+    };
+    // attested with a token is what is left of the attested ones; older history has no trusted count
+    view.history = function (day, date) {
+      var trusted = day.trusted == null ? day.attested : day.trusted;
+      return { date: date, done: trusted, token: day.attested - trusted, missing: day.packages - day.attested };
     };
     var items = [];
     var archived = data.archived_repos || [];
@@ -399,20 +411,19 @@
     ]);
   }
 
-  // A graph over time of how many of a total are done. `days` have a date, the count `done` and the `total`.
-  function progressGraph(title, days, done, rest) {
-    if (!days.length) return '';
-    var view = {
+  // The two colors of "done" and "missing", for the graphs that have no table view of their own
+  function simpleView(done, rest) {
+    return {
       keys: ['done', 'missing'],
       label: function (key) { return key === 'done' ? done : rest; },
       mark: function (key) { return el('span', { className: 'security-' + key }); }
     };
-    return el('div', {}, [
-      el('h3', { textContent: title }),
-      timeGraph(days.map(function (day) {
-        return { date: day.date, done: day.done, missing: day.total - day.done };
-      }), view)
-    ]);
+  }
+
+  // A graph over time with a title. Each of `days` has a date and a number for each of the view's keys.
+  function progressGraph(title, days, view) {
+    if (!days.length) return '';
+    return el('div', {}, [el('h3', { textContent: title }), timeGraph(days, view)]);
   }
 
   // SECURITY.md as a tree. Under an organization without one are all its repositories, with or without their own;
@@ -465,8 +476,8 @@
           covered + ' of ' + total + ' repositories are covered.'
       ]),
       progressGraph('Repositories covered over time', (data.coverage || []).map(function (day) {
-        return { date: day.date, done: day.covered, total: day.repos };
-      }), 'Covered', 'Not covered'),
+        return { date: day.date, done: day.covered, missing: day.repos - day.covered };
+      }), simpleView('Covered', 'Not covered')),
       el('ul', { className: 'security-tree' }, orgs.map(node))
     );
   }
@@ -699,10 +710,8 @@
         ])
       ]) : '',
       kind === 'attestations' || kind === 'npm' ? progressGraph('Attested packages over time',
-        (data.attestations || []).map(function (day) {
-          var counted = day[kind === 'npm' ? 'npm' : 'pypi'];
-          return { date: day.date, done: counted.attested, total: counted.packages };
-        }), 'Attested', 'Not attested') : '',
+        (data.attestations || []).map(function (day) { return view.history(day[kind === 'npm' ? 'npm' : 'pypi'], day.date); }),
+        view) : '',
       full
     );
   }
