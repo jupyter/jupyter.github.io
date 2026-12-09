@@ -186,10 +186,9 @@
 
   var COMPACT = new Intl.NumberFormat('en', { notation: 'compact', minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-  // Always one decimal, so that the points line up in a right-aligned column. A number below 1000 has none and no
-  // unit, so figure spaces take their place, as wide as ".0K".
+  // Always one decimal, so that the points line up in a right-aligned column
   function compact(value) {
-    return value < 1000 ? value + '\u2007\u2007\u2007' : COMPACT.format(value);
+    return value < 1000 ? String(value) : COMPACT.format(value);
   }
 
   // Compact text, the exact number on hover. data-sort keeps the sort on the real number.
