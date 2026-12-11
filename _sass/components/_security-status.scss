@@ -39,6 +39,10 @@
   .security-done { background-color: $blue; }
   .security-partial { background-color: $orange; }
   .security-missing { background-color: #d5d5d5; }
+  // not attested, but easy to fix: it publishes with a token, so it only has to switch to trusted publishing
+  .security-switch { background-color: $orange; }
+  // attested, but with a token: striped, as blue that is not quite there
+  .security-token { background: repeating-linear-gradient(45deg, $blue 0 3px, #8cc4ec 3px 6px); }
   // striped, so it doesn't look like something left to do
   .security-not-applicable { background: repeating-linear-gradient(45deg, #ddd 0 2px, #f7f7f7 2px 5px); }
 
@@ -195,6 +199,7 @@
   // the statuses and the counts
   td:nth-child(2), td:nth-child(3):last-child { white-space: nowrap; }
   time { white-space: nowrap; }
+  td:has(.security-downloads), table:has(.security-downloads) th:last-child { text-align: right; }
   td:has(.security-bar) { width: 50%; }
   td .security-bar {
     min-width: 120px;

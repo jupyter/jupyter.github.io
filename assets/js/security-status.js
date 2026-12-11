@@ -81,17 +81,24 @@
 
   // One item per PyPI package: whether every file of its latest release has an attestation
   function attestationView(data) {
-    function keyOf(p) { return p.attested ? 'done' : 'missing'; }
-    function label(key) { return key === 'done' ? 'Attested' : 'Not attested'; }
+    function keyOf(p) { return p.attested ? 'done' : p.publishing === 'token' ? 'switch' : 'missing'; }
+    function label(key) {
+      return { done: 'Attested', switch: 'Not attested, publishes with a token', missing: 'Not attested' }[key];
+    }
     function mark(key, className) { return el('span', { className: className + ' security-' + key }); }
     var view = {
       noun: 'packages',
       keyName: 'Status',
       items: packagesOf(data),
-      keys: ['done', 'missing'],
+      keys: ['done', 'switch', 'missing'],
       keyOf: keyOf,
       label: label,
       mark: mark,
+      // a day of the history: the days before the scans knew how packages publish have no token count
+      history: function (day, date) {
+        var token = day.token || 0;
+        return { date: date, done: day.attested, switch: token, missing: day.packages - day.attested - token };
+      },
       headline: ' packages have attestations on their latest release',
       header: ['package', 'repository', 'attestations', 'latest release', 'publishes from', 'downloads/month'],
       cells: function (p) {
@@ -105,6 +112,17 @@
   // One item per npm package: whether its latest version has provenance, which is npm's attestation
   function npmView(data) {
     var view = attestationView(data);
+    view.keys = ['done', 'token', 'missing'];
+    view.doneKeys = ['done', 'token'];
+    view.keyOf = function (p) { return !p.attested ? 'missing' : p.trusted_publishing ? 'done' : 'token'; };
+    view.label = function (key) {
+      return { done: 'Attested, trusted publishing', token: 'Attested, published with a token', missing: 'Not attested' }[key];
+    };
+    // attested with a token is what is left of the attested ones; older history has no trusted count
+    view.history = function (day, date) {
+      var trusted = day.trusted == null ? day.attested : day.trusted;
+      return { date: date, done: trusted, token: day.attested - trusted, missing: day.packages - day.attested };
+    };
     var items = [];
     var archived = data.archived_repos || [];
     data.repos.concat(data.not_applicable, archived).forEach(function (repo) {
@@ -175,8 +193,20 @@
     return view;
   }
 
+  var COMPACT = new Intl.NumberFormat('en', { notation: 'compact', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+  // Always one decimal, so that the points line up in a right-aligned column
+  function compact(value) {
+    return value < 1000 ? String(value) : COMPACT.format(value);
+  }
+
+  // Compact text, the exact number on hover. data-sort keeps the sort on the real number.
   function number(value) {
-    return value === null ? '' : value.toLocaleString('en-US');
+    if (value == null) return '';
+    var span = el('span', { className: 'security-downloads', textContent: compact(value) });
+    span.title = value.toLocaleString('en-US');
+    span.dataset.sort = value;
+    return span;
   }
 
   // "3 months ago", with the date on hover
@@ -215,6 +245,11 @@
   // Nothing is left to do on what is archived, so the bars and totals skip it
   function live(items) {
     return items.filter(function (item) { return !item.archived && !item.repoArchived; });
+  }
+
+  // How many are done. npm's attested packages come in two kinds, by trusted publishing or with a token.
+  function doneOf(counts, view) {
+    return (view.doneKeys || ['done']).reduce(function (sum, key) { return sum + (counts[key] || 0); }, 0);
   }
 
   function count(items, view) {
@@ -366,20 +401,19 @@
     ]);
   }
 
-  // A graph over time of how many of a total are done. `days` have a date, the count `done` and the `total`.
-  function progressGraph(title, days, done, rest) {
-    if (!days.length) return '';
-    var view = {
+  // The two colors of "done" and "missing", for the graphs that have no table view of their own
+  function simpleView(done, rest) {
+    return {
       keys: ['done', 'missing'],
       label: function (key) { return key === 'done' ? done : rest; },
       mark: function (key) { return el('span', { className: 'security-' + key }); }
     };
-    return el('div', {}, [
-      el('h3', { textContent: title }),
-      timeGraph(days.map(function (day) {
-        return { date: day.date, done: day.done, missing: day.total - day.done };
-      }), view)
-    ]);
+  }
+
+  // A graph over time with a title. Each of `days` has a date and a number for each of the view's keys.
+  function progressGraph(title, days, view) {
+    if (!days.length) return '';
+    return el('div', {}, [el('h3', { textContent: title }), timeGraph(days, view)]);
   }
 
   // SECURITY.md as a tree. Under an organization without one are all its repositories, with or without their own;
@@ -432,8 +466,8 @@
           covered + ' of ' + total + ' repositories are covered.'
       ]),
       progressGraph('Repositories covered over time', (data.coverage || []).map(function (day) {
-        return { date: day.date, done: day.covered, total: day.repos };
-      }), 'Covered', 'Not covered'),
+        return { date: day.date, done: day.covered, missing: day.repos - day.covered };
+      }), simpleView('Covered', 'Not covered')),
       el('ul', { className: 'security-tree' }, orgs.map(node))
     );
   }
@@ -543,7 +577,7 @@
     var all = count(items, view);
     var applicable = live(items).length - (all[NA] || 0);
     var percent = applicable ? Math.floor(all.done * 100 / applicable) : 100;
-    if (hasDone) tally(root, all.done, applicable);
+    if (hasDone) tally(root, doneOf(all, view), applicable);
     else {
       tally(root, live(items).filter(function (p) {
         return p.oldest_python && compareVersions(p.oldest_python, OLDEST_PYTHON_WITH_SECURITY_FIXES) >= 0;
@@ -596,7 +630,7 @@
       var rows = Object.keys(byName).map(function (key) {
         return { name: key, total: live(byName[key]).length, counts: count(byName[key], view) };
       }).filter(function (r) { return r.total; }).sort(function (a, b) {
-        function left(r) { return r.total - (r.counts.done || 0) - (r.counts[NA] || 0); }
+        function left(r) { return r.total - doneOf(r.counts, view) - (r.counts[NA] || 0); }
         return left(b) - left(a) || a.name.localeCompare(b.name);
       });
       var most = Math.max.apply(null, rows.map(function (r) { return r.total; }));
@@ -614,7 +648,7 @@
             heading.scrollIntoView();
           }
         });
-        return row([button, bar(r.counts, most, view), hasDone ? r.counts.done + ' of ' + (r.total - (r.counts[NA] || 0)) : r.total]);
+        return row([button, bar(r.counts, most, view), hasDone ? doneOf(r.counts, view) + ' of ' + (r.total - (r.counts[NA] || 0)) : r.total]);
       })));
     }
 
@@ -641,7 +675,7 @@
     root.replaceChildren(
       updatedNote(data.updated, root.dataset.source.replace(/json$/, 'html')),
       el('p', { className: 'security-headline' }, [
-        el('strong', { textContent: byStatus ? percent + '%' : hasDone ? all.done : live(items).length }),
+        el('strong', { textContent: byStatus ? percent + '%' : hasDone ? doneOf(all, view) : live(items).length }),
         byStatus ? ' done: ' + all.done + ' of ' + applicable + ' repositories it applies to'
           : hasDone ? ' of ' + live(items).length + view.headline
           : ' packages, by the oldest Python their latest release supports'
@@ -666,10 +700,8 @@
         ])
       ]) : '',
       kind === 'attestations' || kind === 'npm' ? progressGraph('Attested packages over time',
-        (data.attestations || []).map(function (day) {
-          var counted = day[kind === 'npm' ? 'npm' : 'pypi'];
-          return { date: day.date, done: counted.attested, total: counted.packages };
-        }), 'Attested', 'Not attested') : '',
+        (data.attestations || []).map(function (day) { return view.history(day[kind === 'npm' ? 'npm' : 'pypi'], day.date); }),
+        view) : '',
       full
     );
   }
