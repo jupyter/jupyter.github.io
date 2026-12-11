@@ -113,7 +113,8 @@ data and personal information are stored and used.
 
 ### Jupyter.org/try
 
-The usage of any instances of https://jupyter.org/try is meant only for evaluation of
+The usage of any instances of [https://jupyter.org/try](https://jupyter.org/try)
+is meant only for evaluation of
 Jupyter and not long term usage. Theses instances are ephemeral and do not
 persist any data, or only store data in users' browsers which can be deleted by
 clearing the browser's cache. 
@@ -122,7 +123,8 @@ clearing the browser's cache.
 ### Forums and Chat
 
 The Jupyter community self organised around multiple platforms, in particular
-https://discourse.jupyter.org/ and https://jupyter.zulipchat.com/. Having an
+[https://discourse.jupyter.org/](https://discourse.jupyter.org/) and
+[https://jupyter.zulipchat.com/](https://jupyter.zulipchat.com/). Having an
 account on any of those platforms is neither required nor encouraged to use the
 Jupyter Software, and data collection on those platforms are governed by their
 respective platforms.
