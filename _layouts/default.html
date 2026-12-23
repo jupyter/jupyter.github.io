@@ -56,6 +56,9 @@ social:
 policies:
   - title: Privacy
     url: /privacy
+    newpage: true
+  - title: Brand Assets
+    url: /about#brand-assets
 
 
 ---
@@ -257,7 +260,7 @@ policies:
             {%- for obj in layout.policies -%}
             <li>
               <a href="{{ obj.url }}"
-                  target="_blank" rel="noopener noreferrer">
+                  {%- if obj.newpage %} target="_blank" rel="noopener noreferrer"{% endif %}>
                   {{ obj.title }}
               </a>
             </li>
