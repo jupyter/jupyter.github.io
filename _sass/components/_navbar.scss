@@ -175,6 +175,7 @@
     }
   }
   .hamburger {
+    display: none;
     position: relative;
     float: right;
     padding: 9px 10px;
@@ -195,8 +196,19 @@
     .icon-bar + .icon-bar {
       margin-top: 4px;
     }
-    @media (min-width: $breakpoint-l) {
-      display: none;
+    &[aria-expanded="true"] {
+      .icon-bar:nth-last-child(3) {
+        transform: translateY(6px) rotate(45deg);
+      }
+      .icon-bar:nth-last-child(2) {
+        opacity: 0;
+      }
+      .icon-bar:last-child {
+        transform: translateY(-6px) rotate(-45deg);
+      }
+    }
+    @media (max-width: $breakpoint-l) {
+      display: block;
     }
   }
 }
